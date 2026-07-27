@@ -28,7 +28,6 @@ import {
   ChevronRight, 
   Camera, 
   Edit3, 
-  Palette, 
   Calendar, 
   MessageSquare,
   Lock,
@@ -66,14 +65,6 @@ import { decode } from 'base64-arraybuffer';
 import { useBookmarksStore } from '../../store/useBookmarksStore';
 import { useLearningStore } from '../../store/useLearningStore';
 
-const ACCENT_COLORS = [
-  { name: 'Emerald', hex: '#16a34a', bg: 'bg-emerald-600', text: 'text-emerald-600' },
-  { name: 'Teal', hex: '#0d9488', bg: 'bg-teal-600', text: 'text-teal-600' },
-  { name: 'Blue', hex: '#2563eb', bg: 'bg-blue-600', text: 'text-blue-600' },
-  { name: 'Orange', hex: '#ea580c', bg: 'bg-orange-600', text: 'text-orange-600' },
-  { name: 'Amber', hex: '#ca8a04', bg: 'bg-yellow-600', text: 'text-yellow-600' },
-];
-
 const PREMIUM_COURSES = [
   { id: '1', title: 'Tailoring & Stitching Basics 🧵', category: 'Vocational Crafts', cost: 30, video_url: 'https://www.youtube.com/watch?v=E7Cru5zVRHk' },
   { id: '3', title: 'Eyebrow Threading & Salon Basics 💈', category: 'Beauty & Wellness', cost: 30, video_url: 'https://www.youtube.com/watch?v=RXMyCbGQMdA' },
@@ -95,7 +86,9 @@ export default function ProfileScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [stats, setStats] = useState({ harvests: 0, listings: 0, profit: 0, points: 0, community: 0 });
 
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  // Dark mode has been removed from this screen. isDarkMode is permanently
+  // false and kept only because the styling conditionals below reference it.
+  const isDarkMode = false;
   const [accentColor, setAccentColor] = useState('#16a34a');
 
   const [editModalVisible, setEditModalVisible] = useState(false);
@@ -160,9 +153,7 @@ export default function ProfileScreen({ navigation }: any) {
       setUserId(user.id);
       setEmail(user.email || '');
 
-      const localTheme = await AsyncStorage.getItem('theme_mode');
       const localAccent = await AsyncStorage.getItem('theme_accent');
-      if (localTheme === 'dark') setIsDarkMode(true);
       if (localAccent) setAccentColor(localAccent);
 
       const { data: profileData, error: profileErr } = await supabase
@@ -405,70 +396,125 @@ export default function ProfileScreen({ navigation }: any) {
   };
 
   // ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────
+  // Each stage is wrapped separately so that if something breaks, the alert
+  // tells you exactly which stage failed (permission / pick / manipulate /
+  // upload / db-save) instead of a generic "upload failed" message.
   const handlePickAndUploadImage = async (useCamera: boolean) => {
+    // 1) Permissions
+    let status: string;
     try {
-      const { status } = useCamera 
+      const permResult = useCamera
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      status = permResult.status;
+    } catch (err: any) {
+      console.error('[Avatar] Permission request threw:', err);
+      Alert.alert('Permission Error', err?.message || 'Could not request permission.');
+      return;
+    }
 
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', `We need ${useCamera ? 'camera' : 'gallery'} permissions to change your profile picture.`);
-        return;
-      }
+    if (status !== 'granted') {
+      Alert.alert('Permission Denied', `We need ${useCamera ? 'camera' : 'gallery'} permission to change your profile picture. Please enable it in your device Settings > Gramarise.`);
+      return;
+    }
 
+    // 2) Pick / capture the image
+    let pickedUri: string | null = null;
+    try {
       const result = useCamera
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.8 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
 
-      if (result.canceled || !result.assets || result.assets.length === 0) return;
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        return; // user backed out, not an error
+      }
+      pickedUri = result.assets[0].uri;
+    } catch (err: any) {
+      console.error('[Avatar] Picker threw:', err);
+      Alert.alert('Picker Error', err?.message || 'Could not open camera/gallery.');
+      return;
+    }
 
-      setUploading(true);
-      const originalUri = result.assets[0].uri;
+    if (!pickedUri) return;
 
+    setUploading(true);
+
+    // 3) Resize/compress
+    let manipulatedUri = pickedUri;
+    try {
       const manipulated = await ImageManipulator.manipulateAsync(
-        originalUri,
+        pickedUri,
         [{ resize: { width: 300, height: 300 } }],
         { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
       );
+      manipulatedUri = manipulated.uri;
+    } catch (err: any) {
+      // If resizing fails for any reason, fall back to the original image
+      // rather than blocking the whole upload.
+      console.error('[Avatar] Manipulate step failed, using original image:', err);
+    }
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User session not found');
+    // 4) Get current user
+    let userId: string;
+    try {
+      const { data: { user }, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !user) throw new Error(userErr?.message || 'User session not found. Please log in again.');
+      userId = user.id;
+    } catch (err: any) {
+      console.error('[Avatar] Auth check failed:', err);
+      Alert.alert('Session Error', err?.message || 'Could not verify your session.');
+      setUploading(false);
+      return;
+    }
 
-      const base64Data = await FileSystem.readAsStringAsync(manipulated.uri, { encoding: 'base64' });
-      const filePath = `${user.id}/${Date.now()}_avatar.jpg`;
+    // 5) Read file as base64
+    let base64Data: string;
+    try {
+      base64Data = await FileSystem.readAsStringAsync(manipulatedUri, { encoding: FileSystem.EncodingType.Base64 });
+    } catch (err: any) {
+      console.error('[Avatar] Reading file as base64 failed:', err);
+      Alert.alert('File Read Error', err?.message || 'Could not read the selected image file.');
+      setUploading(false);
+      return;
+    }
 
+    // 6) Upload to Supabase Storage
+    const filePath = `${userId}/${Date.now()}_avatar.jpg`;
+    try {
       const { error: uploadError } = await supabase.storage
         .from('profile-images')
         .upload(filePath, decode(base64Data), { contentType: 'image/jpeg', upsert: true });
 
       if (uploadError) throw uploadError;
+    } catch (err: any) {
+      console.error('[Avatar] Supabase storage upload failed:', err);
+      // Common causes surfaced here: bucket "profile-images" doesn't exist,
+      // or a Row Level Security policy on storage.objects is blocking insert.
+      Alert.alert(
+        'Upload Failed',
+        (err?.message || 'Could not upload image to storage.') +
+        '\n\nIf this keeps happening, check that the "profile-images" bucket exists in Supabase Storage and that its RLS policy allows authenticated users to upload.'
+      );
+      setUploading(false);
+      return;
+    }
 
-      const { data: { publicUrl } } = supabase.storage.from('profile-images').getPublicUrl(filePath);
+    // 7) Get public URL and save to profile
+    try {
+      const { data: publicUrlData } = supabase.storage.from('profile-images').getPublicUrl(filePath);
+      const publicUrl = publicUrlData.publicUrl;
 
-      const { error: dbError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
+      const { error: dbError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', userId);
       if (dbError) throw dbError;
 
       setProfile((prev: any) => ({ ...prev, avatar_url: publicUrl }));
       Alert.alert('Success', 'Profile photo updated successfully!');
     } catch (err: any) {
-      Alert.alert('Upload Failed', err.message || 'An error occurred uploading your photo.');
+      console.error('[Avatar] Saving avatar_url to profile failed:', err);
+      Alert.alert('Save Failed', err?.message || 'Image uploaded but could not be saved to your profile.');
     } finally {
       setUploading(false);
     }
-  };
-
-  const handleSelectAccentColor = async (colorHex: string) => {
-    setAccentColor(colorHex);
-    await AsyncStorage.setItem('theme_accent', colorHex);
-    if (profile) {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) await supabase.from('profiles').update({ accent_color: colorHex }).eq('id', user.id);
-    }
-  };
-
-  const handleToggleTheme = async (val: boolean) => {
-    setIsDarkMode(val);
-    await AsyncStorage.setItem('theme_mode', val ? 'dark' : 'light');
   };
 
   const handleUnlockCourse = async (course: any) => {
@@ -704,44 +750,6 @@ export default function ProfileScreen({ navigation }: any) {
           <Text style={[styles.xpExplainText, isDarkMode && styles.grayTextLight]}>
             Earn 1 XP point for every ₹10 of margin profit recorded in the Crop Expense Manager. Spend XP to unlock vocational crafts & agriculture courses in the Smart Academy.
           </Text>
-        </View>
-
-        {/* SECTION 3: Appearance Preferences */}
-        <View style={[styles.customCard, isDarkMode && styles.darkCard]}>
-          <Text style={[styles.customTitle, isDarkMode && styles.whiteText]}>Appearance & Preferences</Text>
-          
-          <View className="flex-row justify-between items-center mb-4">
-            <View className="flex-row items-center">
-              <Settings size={18} color="#6b7280" />
-              <Text style={[styles.customLabel, isDarkMode && styles.whiteText]}>Dark Theme Mode</Text>
-            </View>
-            <Switch 
-              value={isDarkMode} 
-              onValueChange={handleToggleTheme}
-              trackColor={{ true: accentColor, false: '#d1d5db' }}
-            />
-          </View>
-
-          <View className="mb-2">
-            <View className="flex-row items-center mb-2">
-              <Palette size={18} color="#6b7280" />
-              <Text style={[styles.customLabel, isDarkMode && styles.whiteText]}>App Accent Theme Color</Text>
-            </View>
-            <View className="flex-row justify-between">
-              {ACCENT_COLORS.map((col) => {
-                const isSelected = accentColor === col.hex;
-                return (
-                  <TouchableOpacity
-                    key={col.name}
-                    onPress={() => handleSelectAccentColor(col.hex)}
-                    style={[styles.accentBtn, { backgroundColor: col.hex }, isSelected && { borderColor: isDarkMode ? 'white' : '#1f2937', borderWidth: 2 }]}
-                  >
-                    {isSelected && <CheckCircle size={14} color="white" />}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
         </View>
 
         {/* SECTION 4: Activity History */}
