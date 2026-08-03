@@ -21,7 +21,8 @@ export default function SignupScreen({ navigation }: any) {
   };
 
   const validatePassword = (password: string) => {
-    const passwordRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
+    // Password must be at least 8 chars, contain at least 1 uppercase letter and 1 special character
+    const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
     return passwordRegex.test(password);
   };
 
@@ -31,40 +32,38 @@ export default function SignupScreen({ navigation }: any) {
   };
 
   const validateMobile = (mobile: string) => {
+    // Mobile must start with 6, 7, 8, or 9 and be exactly 10 digits
     const mobileRegex = /^[6-9]\d{9}$/;
     return mobileRegex.test(mobile.trim());
   };
 
   async function signUp() {
-    // Check if fields are empty
+    // Check if mandatory fields are filled
     if (
       !formData.email.trim() || 
       !formData.password || 
       !formData.fullName.trim() || 
       !formData.mobileNumber.trim()
     ) {
-      Alert.alert('Validation Error', 'Please fill out all mandatory fields (Email, Name, Mobile, and Password).');
+      Alert.alert('Validation Error', 'Please fill out all mandatory fields (Email, Full Name, Mobile Number, and Password).');
       return;
     }
 
     // Email validation
     if (!validateEmail(formData.email)) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      Alert.alert('Validation Error', 'Enter valid email');
       return;
     }
 
     // Mobile validation
     if (!validateMobile(formData.mobileNumber)) {
-      Alert.alert('Invalid Mobile Number', 'Please enter a valid 10-digit mobile number.');
+      Alert.alert('Validation Error', 'Enter valid mobile number (10 digits starting with 6,7,8,9)');
       return;
     }
 
     // Password validation
     if (!validatePassword(formData.password)) {
-      Alert.alert(
-        'Weak Password',
-        'Your password must be at least 8 characters long, contain at least 1 uppercase letter, 1 number, and 1 special character.'
-      );
+      Alert.alert('Validation Error', 'Enter valid password (atleast 8 characters with 1 uppercase & 1 special character)');
       return;
     }
 

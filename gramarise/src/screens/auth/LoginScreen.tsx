@@ -8,7 +8,32 @@ export default function LoginScreen({ navigation }: any) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const validateEmail = (emailStr: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(emailStr.trim());
+  };
+
+  const validatePassword = (passStr: string) => {
+    const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]).{8,}$/;
+    return passwordRegex.test(passStr);
+  };
+
   async function signInWithEmail() {
+    if (!email.trim() || !password) {
+      Alert.alert('Validation Error', 'Please fill in both email and password.');
+      return;
+    }
+
+    if (!validateEmail(email)) {
+      Alert.alert('Validation Error', 'Enter valid email');
+      return;
+    }
+
+    if (!validatePassword(password)) {
+      Alert.alert('Validation Error', 'Enter valid password (atleast 8 characters with 1 uppercase & 1 special character)');
+      return;
+    }
+
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),

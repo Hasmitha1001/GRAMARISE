@@ -6,7 +6,6 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as FileSystem from 'expo-file-system';
 import { decode } from 'base64-arraybuffer';
-
 import { useMarketplaceStore } from '../../store/useMarketplaceStore';
 
 export default function CreateProductScreen({ navigation }: any) {
@@ -27,13 +26,13 @@ export default function CreateProductScreen({ navigation }: any) {
     if (useCamera) {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Sorry, we need camera permissions to make this work!');
+        Alert.alert('Permission Denied', 'Sorry, we need camera permissions!');
         return;
       }
     } else {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Sorry, we need camera roll permissions to make this work!');
+        Alert.alert('Permission Denied', 'Sorry, we need camera roll permissions!');
         return;
       }
     }
@@ -43,30 +42,17 @@ export default function CreateProductScreen({ navigation }: any) {
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
           allowsEditing: true,
           aspect: [4, 3],
-          quality: 1,
+          quality: 0.7,
         })
       : await ImagePicker.launchImageLibraryAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
           allowsMultipleSelection: true,
-          quality: 1,
+          quality: 0.7,
         });
 
     if (!result.canceled) {
       const selectedUris = result.assets.map(a => a.uri);
-      
-      // Compress each image
-      const compressedImages = await Promise.all(
-        selectedUris.map(async (uri) => {
-          const manipResult = await ImageManipulator.manipulateAsync(
-            uri,
-            [{ resize: { width: 800 } }],
-            { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
-          );
-          return manipResult.uri;
-        })
-      );
-
-      setImages([...images, ...compressedImages]);
+      setImages([...images, ...selectedUris]);
     }
   };
 
@@ -81,26 +67,63 @@ export default function CreateProductScreen({ navigation }: any) {
     for (let i = 0; i < total; i++) {
       const uri = images[i];
       try {
-        const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' });
+        let fileData: any;
+        if (Platform.OS === 'web') {
+          const res = await fetch(uri);
+          fileData = await res.blob();
+        } else {
+          // Native iOS & Android: read file as base64 string
+          const base64 = await FileSystem.readAsStringAsync(uri, { 
+            encoding: 'base64' as any 
+          });
+          fileData = decode(base64);
+        }
+
         const filePath = `${userId}/${Date.now()}_${i}.jpg`;
         const contentType = 'image/jpeg';
         
-        const { data, error } = await supabase.storage.from('marketplace-images').upload(filePath, decode(base64), { contentType });
+        const { data, error } = await supabase.storage
+          .from('marketplace-images')
+          .upload(filePath, fileData, { contentType, upsert: true });
         
-        if (error) throw error;
-        
-        const { data: { publicUrl } } = supabase.storage.from('marketplace-images').getPublicUrl(filePath);
-        uploadedUrls.push(publicUrl);
+        if (error) {
+          console.warn("Storage upload error on Mobile, converting to base64 data URI:", error.message);
+          const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' as any });
+          uploadedUrls.push(`data:image/jpeg;base64,${base64}`);
+        } else {
+          const { data: { publicUrl } } = supabase.storage
+            .from('marketplace-images')
+            .getPublicUrl(filePath);
+          uploadedUrls.push(publicUrl);
+        }
         setUploadProgress(Math.round(((i + 1) / total) * 100));
       } catch (err: any) {
-        console.error("Upload error:", err.message);
+        console.error("Mobile Image upload error:", err.message);
+        try {
+          if (Platform.OS !== 'web') {
+            const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' as any });
+            uploadedUrls.push(`data:image/jpeg;base64,${base64}`);
+          }
+        } catch (readErr: any) {
+          console.error("Image read fallback failed:", readErr.message);
+        }
       }
     }
     return uploadedUrls;
   };
 
+  const validateMobile = (mobile: string) => {
+    const mobileRegex = /^[6-9]\d{9}$/;
+    return mobileRegex.test(mobile.trim());
+  };
+
   const handleSubmit = async () => {
-    if (!formData.title || !formData.price || !formData.location || !formData.whatsapp_number) {
+    if (!formData.whatsapp_number.trim() || !validateMobile(formData.whatsapp_number)) {
+      Alert.alert('Validation Error', 'Mobile number invalid');
+      return;
+    }
+
+    if (!formData.title.trim() || !formData.price.trim() || !formData.location.trim()) {
       Alert.alert('Error', 'Please fill all required fields');
       return;
     }
@@ -119,14 +142,17 @@ export default function CreateProductScreen({ navigation }: any) {
       imageUrls = await uploadImages(user.id);
     }
 
+    const priceVal = parseFloat(formData.price) || 0;
+
     const { error } = await supabase.from('marketplace_products').insert({
-      title: formData.title,
-      description: formData.description,
-      category: formData.category || 'general',
-      price: parseFloat(formData.price),
-      location: formData.location,
-      whatsapp_number: formData.whatsapp_number,
-      images: imageUrls,
+      title: formData.title.trim(),
+      description: formData.description.trim(),
+      category: formData.category.trim() || 'general',
+      price: priceVal,
+      rental_price: priceVal, // populate rental_price as well for marketplace queries
+      location: formData.location.trim(),
+      whatsapp_number: formData.whatsapp_number.trim(),
+      images: imageUrls, // Array of image URLs matching images text[] column
       seller_id: user.id,
       verified: false
     });
@@ -136,7 +162,6 @@ export default function CreateProductScreen({ navigation }: any) {
     if (error) {
       Alert.alert('Error', error.message);
     } else {
-      // Force fetch listings to update state immediately
       await useMarketplaceStore.getState().fetchListings();
       Alert.alert('Success', 'Product listed successfully!');
       navigation.goBack();
@@ -271,9 +296,7 @@ export default function CreateProductScreen({ navigation }: any) {
             {loading ? (
               <View className="flex-row items-center">
                 <ActivityIndicator color="white" />
-                <Text className="text-white font-bold ml-3">
-                  {images.length > 0 ? `Uploading ${uploadProgress}%` : 'Posting...'}
-                </Text>
+                <Text className="text-white font-bold ml-3">Posting...</Text>
               </View>
             ) : (
               <Text className="text-white font-bold text-lg">Post Product</Text>

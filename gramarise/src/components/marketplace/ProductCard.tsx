@@ -39,17 +39,26 @@ export default function ProductCard({
   return (
     <View className="bg-white rounded-3xl p-4 mb-4 shadow-sm border border-gray-100">
       {/* Product Image */}
-      {product.images && product.images.length > 0 ? (
-        <Image 
-          source={{ uri: product.images[0] }} 
-          className="w-full h-48 rounded-2xl mb-4"
-          resizeMode="cover"
-        />
-      ) : (
-        <View className="w-full h-48 bg-gray-100 rounded-2xl mb-4 items-center justify-center">
-          <Tag color="#9ca3af" size={32} />
-        </View>
-      )}
+      {(() => {
+        let imageUri: string | null = null;
+        if (product.images && product.images.length > 0) {
+          imageUri = Array.isArray(product.images) ? product.images[0] : (product.images as any);
+        } else if ((product as any).image_url) {
+          imageUri = (product as any).image_url;
+        }
+
+        if (imageUri && typeof imageUri === 'string' && (imageUri.trim().startsWith('http') || imageUri.trim().startsWith('data:image'))) {
+          return (
+            <Image 
+              source={{ uri: imageUri.trim() }} 
+              style={{ width: '100%', height: 200, borderRadius: 16, marginBottom: 12, backgroundColor: '#f3f4f6' }}
+              resizeMode="cover"
+            />
+          );
+        }
+
+        return null;
+      })()}
 
       {/* Header Profile */}
       <View className="flex-row justify-between items-center mb-3">
@@ -61,11 +70,6 @@ export default function ProductCard({
           {product.verified && <BadgeCheck color="#3b82f6" size={14} className="ml-1" />}
         </View>
         <View className="flex-row items-center space-x-2">
-          {isOwner && (
-            <TouchableOpacity onPress={handleDelete} className="p-2 bg-red-50 rounded-full mr-2">
-              <Trash2 color="#ef4444" size={16} />
-            </TouchableOpacity>
-          )}
           <TouchableOpacity onPress={() => toggleProductBookmark(product)} className="p-1 text-center items-center justify-center">
             <Bookmark color={isBookmarked ? '#16a34a' : '#9ca3af'} fill={isBookmarked ? '#16a34a' : 'none'} size={20} />
           </TouchableOpacity>
@@ -81,7 +85,10 @@ export default function ProductCard({
       </View>
 
       <Text className="text-2xl font-bold text-primary mb-4">
-        ₹{product.price || product.rental_price} {product.rental_price ? <Text className="text-sm text-gray-500 font-normal">/ day</Text> : ''}
+        ₹{product.price || product.rental_price}
+        {product.rental_price ? (
+          <Text style={{ fontSize: 14, color: '#6b7280', fontWeight: 'normal' }}> / day</Text>
+        ) : null}
       </Text>
 
       {/* Actions */}

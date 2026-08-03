@@ -1,0 +1,140 @@
+{
+  "routes": [
+    {
+      "name": "Dashboard",
+      "component": "DashboardScreen"
+    },
+    {
+      "name": "Marketplace",
+      "component": "MarketplaceScreen"
+    },
+    {
+      "name": "CreateJob",
+      "component": "CreateJobScreen"
+    },
+    {
+      "name": "CreateProduct",
+      "component": "CreateProductScreen"
+    },
+    {
+      "name": "Community",
+      "component": "CommunityScreen"
+    },
+    {
+      "name": "CreatePost",
+      "component": "CreatePostScreen"
+    },
+    {
+      "name": "PostDetail",
+      "component": "PostDetailScreen"
+    },
+    {
+      "name": "Weather",
+      "component": "WeatherScreen"
+    },
+    {
+      "name": "WeatherAlerts",
+      "component": "WeatherAlertsScreen"
+    },
+    {
+      "name": "CropScanner",
+      "component": "CropScannerScreen"
+    },
+    {
+      "name": "ScanHistory",
+      "component": "ScanHistoryScreen"
+    },
+    {
+      "name": "SoilIntel",
+      "component": "SoilIntelScreen"
+    },
+    {
+      "name": "Schemes",
+      "component": "SchemesScreen"
+    },
+    {
+      "name": "Emergency",
+      "component": "EmergencyScreen"
+    },
+    {
+      "name": "Learning",
+      "component": "LearningScreen"
+    },
+    {
+      "name": "AdminDashboard",
+      "component": "AdminDashboardScreen"
+    },
+    {
+      "name": "LivestockCare",
+      "component": "LivestockCareScreen"
+    },
+    {
+      "name": "CropExpense",
+      "component": "CropExpenseScreen"
+    },
+    {
+      "name": "FarmCalendar",
+      "component": "FarmCalenderScreen"
+    },
+    {
+      "name": "Profile",
+      "component": "ProfileScreen"
+    },
+    {
+      "name": "Login",
+      "component": "LoginScreen"
+    },
+    {
+      "name": "Signup",
+      "component": "SignupScreen"
+    }
+  ],
+  "forms": {
+    "Signup": {
+      "fields": [
+        "fullName",
+        "mobileNumber",
+        "password",
+        "village",
+        "district",
+        "state",
+        "language",
+        "email"
+      ],
+      "rules": {
+        "email": {
+          "required": true,
+          "format": "email"
+        },
+        "mobileNumber": {
+          "required": true,
+          "format": "phone",
+          "length": 10
+        },
+        "password": {
+          "required": true,
+          "format": "complex",
+          "minLength": 8
+        },
+        "fullName": {
+          "required": true
+        }
+      }
+    },
+    "Login": {
+      "fields": [
+        "email",
+        "password"
+      ],
+      "rules": {
+        "email": {
+          "required": true,
+          "format": "email"
+        },
+        "password": {
+          "required": true
+        }
+      }
+    }
+  }
+}

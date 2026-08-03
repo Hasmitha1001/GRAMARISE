@@ -470,7 +470,7 @@ export default function ProfileScreen({ navigation }: any) {
     // 5) Read file as base64
     let base64Data: string;
     try {
-      base64Data = await FileSystem.readAsStringAsync(manipulatedUri, { encoding: FileSystem.EncodingType.Base64 });
+      base64Data = await FileSystem.readAsStringAsync(manipulatedUri, { encoding:'base64' });
     } catch (err: any) {
       console.error('[Avatar] Reading file as base64 failed:', err);
       Alert.alert('File Read Error', err?.message || 'Could not read the selected image file.');
@@ -660,16 +660,6 @@ export default function ProfileScreen({ navigation }: any) {
                   <ActivityIndicator size="small" color="white" />
                 </View>
               )}
-              <TouchableOpacity 
-                style={[styles.avatarEditBtn, { backgroundColor: accentColor }]}
-                onPress={() => Alert.alert('Upload Avatar', 'Choose profile photo source:', [
-                  { text: 'Camera', onPress: () => handlePickAndUploadImage(true) },
-                  { text: 'Gallery', onPress: () => handlePickAndUploadImage(false) },
-                  { text: 'Cancel', style: 'cancel' }
-                ])}
-              >
-                <Camera size={14} color="white" />
-              </TouchableOpacity>
             </View>
 
             <View style={styles.profileBioDetails}>

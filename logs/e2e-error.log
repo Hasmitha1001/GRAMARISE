@@ -1,0 +1,3 @@
+[2026-07-31 19:11:55] [ERROR]: FAIL: WEB-AUTH-004 - Validate Authentication Scenario Variant #4 failed. Reason: expected 'GramaRise - Login' to include 'Dashboard'
+[2026-07-31 19:13:38] [ERROR]: Error generating Excel report: Out of bounds. Excel supports columns from 1 to 16384
+[2026-07-31 19:15:49] [ERROR]: FAIL: WEB-UI-002 - Validate UI Widget Component State #2 failed. Reason: expected '' to include 'toast'

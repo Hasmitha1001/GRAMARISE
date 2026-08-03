@@ -34,10 +34,10 @@ export default function CommunityScreen({ navigation }: any) {
 
   const filteredPosts = activeCategory === 'all' 
     ? posts 
-    : posts.filter(p => p.category?.toLowerCase() === activeCategory);
+    : posts.filter(p => p.category && p.category.toLowerCase().includes(activeCategory.toLowerCase()));
 
   return (
-    <SafeAreaView className="flex-1 bg-light">
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#f9fafb' }}>
       <View className="px-6 pt-12 pb-4 bg-white shadow-sm border-b border-gray-100 z-10">
         <View className="flex-row items-center mb-4">
           <TouchableOpacity onPress={() => navigation.goBack()} className="p-2 -ml-2 mr-2">
@@ -66,7 +66,7 @@ export default function CommunityScreen({ navigation }: any) {
       </View>
 
       {/* Feed */}
-      <View className="flex-1 px-4 pt-4">
+      <View style={{ flex: 1 }} className="px-4 pt-4">
         {loading && posts.length === 0 ? (
           <View className="flex-1 justify-center items-center">
             <ActivityIndicator size="large" color="#16a34a" />
@@ -83,8 +83,8 @@ export default function CommunityScreen({ navigation }: any) {
                 onComment={() => navigation.navigate('PostDetail', { post: item, focusComment: true })}
               />
             )}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 100, flexGrow: 1 }}
+            showsVerticalScrollIndicator={true}
+            contentContainerStyle={{ paddingBottom: 120, paddingTop: 4 }}
             ListEmptyComponent={
               <View className="items-center justify-center mt-20">
                 <Text className="text-gray-500 text-lg">No posts in this category yet.</Text>

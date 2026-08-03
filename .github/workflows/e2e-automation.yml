@@ -1,0 +1,59 @@
+name: Enterprise E2E Automation CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: 1. Checkout Repository
+      uses: actions/checkout@v3
+
+    - name: 2. Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-style: '18'
+        cache: 'npm'
+        cache-dependency-path: package-lock.json
+
+    - name: 3. Install Dependencies
+      run: |
+        npm install
+
+    - name: 4. Install Chrome Browser
+      uses: browser-actions/setup-chrome@latest
+      with:
+        chrome-version: stable
+
+    - name: 5. Run Selenium & E2E Tests
+      env:
+        NODE_ENV: test
+        BROWSER: chrome
+        HEADLESS: true
+        APPIUM_SIMULATION: true
+      run: |
+        npm run test:all
+
+    - name: 6. Generate Excel Report Verification
+      run: |
+        ls -la excel/
+        
+    - name: 7. Generate HTML Report Verification
+      run: |
+        ls -la reports/
+
+    - name: 8. Upload Automation Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: E2E-Automation-Reports
+        path: |
+          excel/E2E_Report.xlsx
+          reports/
+          logs/
+        if-no-files-found: warn
+        retention-days: 7

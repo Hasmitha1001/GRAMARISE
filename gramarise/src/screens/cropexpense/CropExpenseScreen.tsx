@@ -230,6 +230,29 @@ export default function CropExpenseScreen({ navigation }: any) {
                 <Text style={styles.costSnapshotText}>Sold For: ₹{item.earnings}</Text>
               </View>
 
+              {/* Individual Expense Breakdown */}
+              <View style={styles.breakdownGrid}>
+                <Text style={styles.breakdownTitle}>Expense Breakdown:</Text>
+                <View style={styles.breakdownRow}>
+                  <View style={styles.breakdownItem}>
+                    <Text style={styles.breakdownLabel}>🌱 Seeds</Text>
+                    <Text style={styles.breakdownValue}>₹{item.seeds_cost || 0}</Text>
+                  </View>
+                  <View style={styles.breakdownItem}>
+                    <Text style={styles.breakdownLabel}>🧪 Fertilizer</Text>
+                    <Text style={styles.breakdownValue}>₹{item.fertilizer_cost || 0}</Text>
+                  </View>
+                  <View style={styles.breakdownItem}>
+                    <Text style={styles.breakdownLabel}>🚜 Machinery</Text>
+                    <Text style={styles.breakdownValue}>₹{item.machinery_cost || 0}</Text>
+                  </View>
+                  <View style={styles.breakdownItem}>
+                    <Text style={styles.breakdownLabel}>📦 Other</Text>
+                    <Text style={styles.breakdownValue}>₹{item.other_cost || 0}</Text>
+                  </View>
+                </View>
+              </View>
+
               <View style={[styles.profitRow, { backgroundColor: isProfit ? '#f0fdf4' : '#fef2f2' }]}>
                 {isProfit ? (
                   <TrendingUp color="#16a34a" size={24} />
@@ -383,9 +406,23 @@ const styles = StyleSheet.create({
     backgroundColor: '#f9fafb',
     padding: 12,
     borderRadius: 12,
+    marginBottom: 10,
+  },
+  costSnapshotText: { fontSize: 13, fontWeight: '700', color: '#374151' },
+
+  breakdownGrid: {
+    backgroundColor: '#f8fafc',
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
     marginBottom: 12,
   },
-  costSnapshotText: { fontSize: 12, color: '#6b7280' },
+  breakdownTitle: { fontSize: 11, fontWeight: '700', color: '#64748b', textTransform: 'uppercase', marginBottom: 6, letterSpacing: 0.5 },
+  breakdownRow: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' },
+  breakdownItem: { width: '48%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 3, backgroundColor: 'white', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#f1f5f9' },
+  breakdownLabel: { fontSize: 12, color: '#475569', fontWeight: '500' },
+  breakdownValue: { fontSize: 12, fontWeight: '700', color: '#0f172a' },
 
   profitRow: {
     flexDirection: 'row',

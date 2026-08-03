@@ -14,7 +14,17 @@ import {
   ShieldAlert, 
   IndianRupee,
   Trophy,
-  User
+  User,
+  ScanEye,
+  Sprout,
+  Store,
+  MessageSquareHeart,
+  GraduationCap,
+  LandPlot,
+  Stethoscope,
+  Calculator,
+  Dog,
+  CalendarDays
 } from 'lucide-react-native';
 
 export default function DashboardScreen({ navigation }: any) {
@@ -265,16 +275,16 @@ export default function DashboardScreen({ navigation }: any) {
         {/* Quick Actions Grid */}
         <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1f2937', marginBottom: 16 }}>Farm Services</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          <GridItem title="Diseases and Solutions" icon={<Camera color="#16a34a" />} onPress={() => navigation.navigate('CropScanner')} color="#f0fdf4" />
-          <GridItem title="Crop Matcher" icon={<Database color="#2563eb" />} onPress={() => navigation.navigate('SoilIntel')} color="#eff6ff" />
-          <GridItem title="Market Place" icon={<ShoppingBag color="#ca8a04" />} onPress={() => navigation.navigate('Marketplace')} color="#fffbeb" />
-          <GridItem title="Community" icon={<Users color="#ea580c" />} onPress={() => navigation.navigate('Community')} color="#fff7ed" />
-          <GridItem title="Learning" icon={<BookOpen color="#9333ea" />} onPress={() => navigation.navigate('Learning')} color="#f3e8ff" />
-          <GridItem title="Schemes" icon={<FileText color="#4f46e5" />} onPress={() => navigation.navigate('Schemes')} color="#eef2ff" />
-          <GridItem title="Emergency" icon={<HeartPulse color="#dc2626" />} onPress={() => navigation.navigate('Emergency')} color="#fef2f2" />
-          <GridItem title="Expenses" icon={<IndianRupee color="#059669" />} onPress={() => navigation.navigate('CropExpense')} color="#f0fdf4" />
-          <GridItem title="Livestock Care" icon={<ShieldAlert color="#b45309" />} onPress={() => navigation.navigate('LivestockCare')} color="#fef3c7" />
-          <GridItem title="Farm Calendar" icon={<ShieldAlert color="#b45309" />} onPress={() => navigation.navigate('FarmCalendar')} color="#fef3c7" />
+          <GridItem title="Diseases & Solutions" icon={<ScanEye color="#16a34a" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('CropScanner')} color="#dcfce7" />
+          <GridItem title="Crop Matcher" icon={<Sprout color="#2563eb" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('SoilIntel')} color="#dbeafe" />
+          <GridItem title="Market Place" icon={<Store color="#d97706" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('Marketplace')} color="#fef3c7" />
+          <GridItem title="Community" icon={<MessageSquareHeart color="#ea580c" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('Community')} color="#ffedd5" />
+          <GridItem title="Learning" icon={<GraduationCap color="#9333ea" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('Learning')} color="#f3e8ff" />
+          <GridItem title="Govt Schemes" icon={<LandPlot color="#4f46e5" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('Schemes')} color="#e0e7ff" />
+          <GridItem title="Emergency" icon={<Stethoscope color="#dc2626" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('Emergency')} color="#fee2e2" />
+          <GridItem title="Expenses" icon={<Calculator color="#059669" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('CropExpense')} color="#d1fae5" />
+          <GridItem title="Livestock Care" icon={<Dog color="#0891b2" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('LivestockCare')} color="#cffafe" />
+          <GridItem title="Farm Calendar" icon={<CalendarDays color="#ca8a04" size={26} strokeWidth={2.2} />} onPress={() => navigation.navigate('FarmCalendar')} color="#fef08a" />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -285,13 +295,13 @@ function GridItem({ title, icon, onPress, color }: any) {
   return (
     <TouchableOpacity 
       onPress={onPress}
-      style={{ width: '48%', height: 110, marginBottom: 16, backgroundColor: '#ffffff', padding: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#f9fafb' }}
+      style={{ width: '48%', height: 116, marginBottom: 16, backgroundColor: '#ffffff', padding: 14, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#f1f5f9', shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 6, elevation: 1 }}
       activeOpacity={0.7}
     >
-      <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 8, backgroundColor: color }}>
+      <View style={{ width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 8, backgroundColor: color }}>
         {icon}
       </View>
-      <Text style={{ fontWeight: 'bold', color: '#374151', textAlign: 'center', fontSize: 11 }}>{title}</Text>
+      <Text style={{ fontWeight: '700', color: '#1e293b', textAlign: 'center', fontSize: 12 }}>{title}</Text>
     </TouchableOpacity>
   );
 }

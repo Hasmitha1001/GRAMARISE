@@ -16,8 +16,18 @@ export default function CreateJobScreen({ navigation }: any) {
     whatsapp_number: ''
   });
 
+  const validateMobile = (mobile: string) => {
+    const mobileRegex = /^[6-9]\d{9}$/;
+    return mobileRegex.test(mobile.trim());
+  };
+
   const handleSubmit = async () => {
-    if (!formData.title || !formData.salary || !formData.location || !formData.whatsapp_number) {
+    if (!formData.whatsapp_number.trim() || !validateMobile(formData.whatsapp_number)) {
+      Alert.alert('Validation Error', 'Mobile number invalid');
+      return;
+    }
+
+    if (!formData.title.trim() || !formData.salary.trim() || !formData.location.trim()) {
       Alert.alert('Error', 'Please fill all required fields');
       return;
     }
